@@ -489,8 +489,19 @@ async function fetchDirectChart(symbol, retry = true) {
       }
 
       const lastBar = bars[bars.length - 1];
-      const prevClose = meta.chartPreviousClose || (bars.length > 1 ? bars[bars.length - 2].close : lastBar.close);
       const currentPrice = meta.regularMarketPrice || lastBar.close;
+      // NOTE: meta.chartPreviousClose is the close BEFORE the chart range starts
+      // (~1 year ago for range=1y), not yesterday's close. Derive it from the bars.
+      const sessionDate = meta.regularMarketTime
+        ? new Date((meta.regularMarketTime + 19800) * 1000).toISOString().split('T')[0] // IST date
+        : lastBar.date;
+      let prevClose;
+      if (lastBar.date === sessionDate) {
+        prevClose = bars.length > 1 ? bars[bars.length - 2].close : lastBar.close;
+        lastBar.close = Number(currentPrice.toFixed(2));
+      } else {
+        prevClose = lastBar.close;
+      }
       const change = Number((currentPrice - prevClose).toFixed(2));
       const changePercent = Number(((change / (prevClose || 1)) * 100).toFixed(2));
 
@@ -539,10 +550,13 @@ async function fetchRawMarketData(symbol) {
   let payload = null;
 
   // 1. PRIMARY: Fetch from Upstox Public v2 Candle API (Authentic official exchange feed)
-  try {
-    payload = await fetchUpstoxHistorical(normalized);
-  } catch (errUpstox) {
-    console.warn(`Upstox fetch warning for ${normalized}: ${errUpstox.message}. Trying secondary sources...`);
+  for (let attempt = 1; attempt <= 2 && !payload; attempt++) {
+    try {
+      payload = await fetchUpstoxHistorical(normalized);
+    } catch (errUpstox) {
+      console.warn(`Upstox fetch warning for ${normalized} (attempt ${attempt}): ${errUpstox.message}`);
+      if (attempt === 1) await new Promise(r => setTimeout(r, 500));
+    }
   }
 
   // 2. SECONDARY: Try Direct Yahoo Fetch if Upstox was not available
