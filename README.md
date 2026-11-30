@@ -9,7 +9,7 @@
 - 🔮 **Tomorrow's Opening Trend Predictor**: Computes real-time quantitative forecasts (Strong Bullish, Mild Bullish, Rangebound/Neutral, Mild Bearish, Strong Bearish) with probability confidence percentages (e.g., 73% Bullish Gap-Up probability).
 - 📜 **1-Month Prediction vs Actual Outcomes Audit Report**: Historical backtesting report that compares what the algorithm predicted on each day vs what actually happened at market open (win-rate %, accurate vs missed calls, net captured points, directional breakdown, and CSV export).
 - 🎯 **Gap Projection & Opening Range**: Forecasts expected opening price range (points & %) based on Average True Range (ATR) and end-of-session momentum.
-- ⚡ **Real-Time Market Data**: Integrates live Yahoo Finance OHLCV data for `^NSEI` (Nifty 50), `^BSESN` (Sensex), `^NSEBANK` (Bank Nifty), and all NSE/BSE stocks (`RELIANCE.NS`, `TCS.NS`, `TATAMOTORS.NS`, etc.).
+- ⚡ **Real-Time Market Data**: Official Upstox API only (no fallback providers) for `^NSEI` (Nifty 50), `^BSESN` (Sensex), `^NSEBANK` (Bank Nifty), and all NSE/BSE stocks (`RELIANCE.NS`, `TCS.NS`, `TATAMOTORS.NS`, etc.).
 - 📊 **Multi-Indicator Algorithm Matrix**:
   - **RSI (14)**: Momentum, divergence, and overbought/oversold detection.
   - **EMAs (9, 21, 50, 200)**: Multi-timeframe trend ribbons, Golden Cross & Death Cross detection.
@@ -45,7 +45,7 @@ algo-trading-platform/
 │   │   │   ├── indicators.js         # RSI, EMA, MACD, VWAP, Bollinger, ATR, Pivots
 │   │   │   ├── candlestickPatterns.js# Candlestick pattern recognition
 │   │   │   ├── predictionEngine.js   # Tomorrow opening prediction algorithm
-│   │   │   └── marketData.js         # Live Yahoo Finance fetcher & caching
+│   │   │   └── marketData.js         # Upstox market data (quotes, candles, instrument search)
 │   │   └── server.js                 # Express application entrypoint
 │   ├── .env
 │   └── package.json
@@ -109,6 +109,19 @@ nc -zv 127.0.0.1 27017
 - Node.js (v18 or higher - currently tested on Node v22)
 - npm (v9 or higher)
 - (Optional) MongoDB instance running locally on `mongodb://127.0.0.1:27017` (if not running, the platform runs in resilient in-memory mode seamlessly).
+
+### Step 0: Configure Upstox market data (required)
+
+All prices come from the official Upstox API. There is no fallback: without a valid token the API returns an error instead of possibly wrong values.
+
+1. Open a free Upstox account (KYC complete) and sign in at https://account.upstox.com/developer/apps
+2. Open the **Analytics** tab → **Generate Token** → **Confirm**, then copy the token. It is read-only and valid for 1 year.
+3. Add it to `backend/.env` (see `backend/.env.example`):
+   ```
+   UPSTOX_ACCESS_TOKEN=<your analytics token>
+   ```
+4. On a cloud host (e.g. Render), add the same `UPSTOX_ACCESS_TOKEN` environment variable in the service settings.
+5. Renew the token before it expires (1 year) and update the variable.
 
 ### Step 1: Start the Backend Server
 
